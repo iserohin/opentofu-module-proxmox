@@ -35,3 +35,37 @@ output "vm_dns_records" {
   }
 }
 
+output "lxc_dns_records" {
+  description = "DNS A-record data for LXC containers (hostname/FQDN and IPv4 address, derived from env_config)"
+  value = {
+    for name, c in local.lxcs :
+    name => {
+      name = c.name
+      fqdn = (
+        can(try(c.dns.domain, null)) || can(try(local.lxc_common.dns.domain, null)) || can(try(local.proxmox.dns.domain, null))
+        ? "${c.name}.${coalesce(
+          try(c.dns.domain, null),
+          try(local.lxc_common.dns.domain, null),
+          try(local.proxmox.dns.domain, null)
+        )}"
+        : c.name
+      )
+      ip = coalesce(
+        try([for net in c.net : net if try(net.ip_address, null) != null][0].ip_address, null),
+        try(
+          [for net in c.net : net if try(net.ip, null) != null && try(net.ip, null) != "dhcp"][0].ip,
+          null
+        )
+      )
+      type = "A"
+    }
+    if length(try(c.net, [])) > 0 && (
+      try([for net in c.net : net if try(net.ip_address, null) != null][0].ip_address, null) != null ||
+      try(
+        [for net in c.net : net if try(net.ip, null) != null && try(net.ip, null) != "dhcp"][0].ip,
+        null
+      ) != null
+    )
+  }
+}
+
