@@ -5,6 +5,10 @@ provider "proxmox" {
 
   ssh {
     node {
+      name    = "pve"
+      address = "pve.${local.proxmox_domain}"
+    }
+    node {
       name    = "pve01"
       address = "pve01.${local.proxmox_domain}"
     }
