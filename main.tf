@@ -283,4 +283,10 @@ resource "proxmox_virtual_environment_container" "lxc" {
       nesting = true
     }
   }
+
+  # Mount points (e.g. host bind mounts) are managed outside OpenTofu: bind mounts can only
+  # be set by root@pam, and any diff on mount_point.volume forces container replacement.
+  lifecycle {
+    ignore_changes = [mount_point]
+  }
 }
