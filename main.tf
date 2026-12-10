@@ -98,6 +98,12 @@ resource "proxmox_virtual_environment_vm" "vm" {
       keys     = try(each.value.keys, try(local.vm_common.keys, try(local.proxmox.keys, null)))
     }
   }
+  # cloud-init runs on first boot only: a changed snippet must not recreate
+  # existing VMs (user_data_file_id is ForceNew in bpg/proxmox, and a replaced
+  # snippet file makes it unknown during plan). New VMs still get the new one.
+  lifecycle {
+    ignore_changes = [initialization[0].user_data_file_id]
+  }
 }
 
 # QEMU/KVM VMs from cloud image (no template; image downloaded from URL)
@@ -186,6 +192,12 @@ resource "proxmox_virtual_environment_vm" "vm_cloud" {
       username = coalesce(try(each.value.username, null), try(local.vm_common.username, null), try(local.proxmox.username, null), "debian")
       keys     = try(each.value.keys, try(local.vm_common.keys, try(local.proxmox.keys, null)))
     }
+  }
+  # cloud-init runs on first boot only: a changed snippet must not recreate
+  # existing VMs (user_data_file_id is ForceNew in bpg/proxmox, and a replaced
+  # snippet file makes it unknown during plan). New VMs still get the new one.
+  lifecycle {
+    ignore_changes = [initialization[0].user_data_file_id]
   }
 }
 
